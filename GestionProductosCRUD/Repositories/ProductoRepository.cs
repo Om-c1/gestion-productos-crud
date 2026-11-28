@@ -44,5 +44,20 @@ namespace GestionProductosCRUD.Repositories
                 await _context.SaveChangesAsync();
             }
         }
+        public async Task<List<Producto>> BuscarAsync(string texto)
+        {
+            var filtro = texto.Trim().ToLower();
+            return await _context.Productos
+                .Where(p => p.Nombre.ToLower().Contains(filtro) || p.Categoria.ToLower().Contains(filtro))
+                .OrderByDescending(p => p.Id)
+                .ToListAsync();
+        }
+
+        public async Task<bool> ExisteNombreAsync(string nombre, int? excluirId = null)
+        {
+            var limpio = nombre.Trim().ToLower();
+            return await _context.Productos.AnyAsync(p =>
+                p.Nombre.ToLower() == limpio && (!excluirId.HasValue || p.Id != excluirId.Value));
+        }
     }
 }
