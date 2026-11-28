@@ -13,9 +13,13 @@ namespace GestionProductosCRUD.Controllers
             _repo = repo;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? busqueda)
         {
-            var productos = await _repo.ObtenerTodosAsync();
+            ViewBag.Busqueda = busqueda;
+            var productos = string.IsNullOrWhiteSpace(busqueda)
+                ? await _repo.ObtenerTodosAsync()
+                : await _repo.BuscarAsync(busqueda);
+
             return View(productos);
         }
 
@@ -28,10 +32,16 @@ namespace GestionProductosCRUD.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Producto producto)
         {
+            if (await _repo.ExisteNombreAsync(producto.Nombre))
+            {
+                ModelState.AddModelError("Nombre", "Ya existe un producto con ese nombre.");
+            }
+
             if (!ModelState.IsValid) return View(producto);
 
             producto.FechaRegistro = DateTime.Now;
             await _repo.CrearAsync(producto);
+            TempData["Exito"] = "Producto creado correctamente.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -47,9 +57,16 @@ namespace GestionProductosCRUD.Controllers
         public async Task<IActionResult> Edit(int id, Producto producto)
         {
             if (id != producto.Id) return BadRequest();
+
+            if (await _repo.ExisteNombreAsync(producto.Nombre, id))
+            {
+                ModelState.AddModelError("Nombre", "Ya existe otro producto con ese nombre.");
+            }
+
             if (!ModelState.IsValid) return View(producto);
 
             await _repo.ActualizarAsync(producto);
+            TempData["Exito"] = "Producto actualizado correctamente.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -65,6 +82,7 @@ namespace GestionProductosCRUD.Controllers
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             await _repo.EliminarAsync(id);
+            TempData["Exito"] = "Producto eliminado correctamente.";
             return RedirectToAction(nameof(Index));
         }
     }
