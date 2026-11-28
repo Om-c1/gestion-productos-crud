@@ -9,5 +9,8 @@ namespace GestionProductosCRUD.Repositories
         Task CrearAsync(Producto producto);
         Task ActualizarAsync(Producto producto);
         Task EliminarAsync(int id);
+        Task<List<Producto>> BuscarAsync(string texto);
+        Task<bool> ExisteNombreAsync(string nombre, int? excluirId = null);
     }
+    
 }
